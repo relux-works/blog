@@ -70,20 +70,23 @@ The clean writing arm retained 265/288 rubric points, 92.0%, versus 270/288 with
 
 Six flagship/cross-vendor pairings (`n=36`) improved first/final pass 91.7%→94.4%/94.4%→100.0%, wire -29.5%, Receiver output -20.5%, total one-shot tokens -4.8%. Mid-tier workers (`n=12`) dipped 91.7%→83.3% on first pass, stayed 91.7%→91.7% final, and paid +13.4% total tokens despite wire -26.9%.
 
-The eight-model table assigns each Round 3 pair to its Receiver (six tasks each). Short names identify counterpart models. A2A cells give **first/final pass (%)**, then **wire/total one-shot token deltas**, control→core. Marker deltas compare tagged with production; A2A output includes thinking. Writing cells give wins, score/144, slop defects, factual approvals, Russian violations, and bullet lines, in that order; changes are baseline→core. All models used `high` except Sonnet and Astra (`medium`).
+Nine rows cross-reference eight A2A pairs with eight writing models; no A2A runs added. `cores/developer-writer/reports/full-roster-ab-20261201.md` records 48 writer calls and 48 dual-judge ballots at `high`: 47/48 core wins, score 822→1,109/1,152, slop 209→103, Russian violations 8→1, bullets 158→48. A2A pairs belong to Receivers (six tasks); short names identify counterparts. A2A cells show **first/final pass (%)** and **wire/total one-shot token deltas**, control→core. A2A effort: `high` except `Sonnet`/`Astra` (`medium`). Markers compare tagged/production; output includes thinking. Writing cells: wins/6 ballots; score/144 (Δ); slop; factual approvals; Russian violations; bullets; mean core latency; mean reasoning/thinking tokens and CLI list costs. Changes: baseline→core.
 
-| Model | A2A Round 3 | Marker effects | Writing Round 3 |
+| Model | A2A Round 3 | Marker effects | Writing sweep (`high`) |
 | --- | --- | --- | --- |
 | `gemini-4-neon-high` | Sender→Luna | Sender +38.0% (7,245→10,000 tokens) | Untested (Round 1 `xhigh` timed out) |
-| `gpt-6-luna` | ←Neon: 83→100/100→100; -47.7%/-12.3% | 2/6 broken envelopes (`T2`, `T3`); `T2` compile failure, 6/6→5/6 | Untested |
-| `claude-opus-5-5` | ←Opus: 83→83/83→100; -35.7%/+6.8%; ←Terra: 100→100/100→100; -4.5%/+5.0% | Sender→Sol +24.2% (6/6 clean); Receiver←Terra +6.1%, `T5` `FORBIDDEN` contradictions citing `A2A-R1`, 6/6→5/6; writing thinking +78.6%, USD +47.0%, all 6 distinct contradicted links | 5/6; 97→130 (+33); 34→19; 4/6; 1→0; 37→15 |
-| `gpt-6.1-sol` | ←Opus: 100→100/100→100; -39.5%/+6.1%; ←Sol: 100→100/100→100; -8.8%/+4.9% | Receiver←Opus +21.1%, 6/6 clean; writing reasoning +41.4%, 0/36 contradicted links | 6/6; 118→143 (+25); 19→5; 6/6; 1→0; 2→0 |
-| `gemini-4-argon-high` | ←Sol: 83→83/83→100; -15.6%/-18.8% | Receiver output +96.1%, latency +81.8% (50.8→92.4 s), 6/6 pass | 6/6; 92→134 (+42); 41→24; 4/6; 5→0; 30→0 |
-| `gpt-6.1-terra` | Sender→Opus | Sender +3.2% | Untested |
-| `claude-sonnet-5-5` | ←Opus: 83→83/83→83; -36.1%/+12.8%; no rework rescue | Untested | Untested |
-| `gpt-6-astra` | ←Sol: 100→83/100→100; -12.6%/+13.7% | Untested | Untested |
+| `gpt-6-luna` | ←Neon: 83→100/100→100; -47.7%/-12.3% | 2/6 broken envelopes (`T2`, `T3`); `T2` compile failure, 6/6→5/6 | 6/6; 107→135 (+28); slop 21→12; facts 4/6; RU 0→1 (`runtime`); bul 6→0; 35.0 s |
+| `claude-opus-5-5` | ←Opus: 83→83/83→100; -35.7%/+6.8%; ←Terra: 100→100/100→100; -4.5%/+5.0% | Sender→Sol +24.2% (6/6 clean); Receiver←Terra +6.1%, `T5` `FORBIDDEN` contradictions citing `A2A-R1`, 6/6→5/6; writing thinking +78.6%, USD +47.0%, all 6 distinct contradicted links | 5/6; 99→133 (+34); slop 35→20; facts 3/6; RU 2→0; bul 42→16; 31.1 s; $0.0702 |
+| `gpt-6.1-sol` | ←Opus: 100→100/100→100; -39.5%/+6.1%; ←Sol: 100→100/100→100; -8.8%/+4.9% | Receiver←Opus +21.1%, 6/6 clean; writing reasoning +41.4%, 0/36 contradicted links | 6/6; 118→143 (+25); slop 18→8; facts 6/6; RU 1→0; bul 5→3; 42.3 s |
+| `gemini-4-argon-high` | ←Sol: 83→83/83→100; -15.6%/-18.8% | Receiver output +96.1%, latency +81.8% (50.8→92.4 s), 6/6 pass | 6/6; 86→134 (+48); slop 37→26; facts 4/6; RU 2→0; bul 28→0; 120.8 s (2.5x baseline) |
+| `gpt-6.1-terra` | Sender→Opus (-4.5% wire, already terse) | Sender +3.2% | 6/6; 109→141 (+32); slop 21→9 (0 Codex slop); facts 6/6; RU 0→0; bul 11→0; 32.2 s; 46 reasoning tok |
+| `claude-sonnet-5-5` | ←Opus: 83→83/83→83; -36.1%/+12.8%; no rework rescue (`medium`) | Untested | 6/6; 95→141 (+46); slop 27→7 (0 Codex slop); facts 6/6; RU 1→0; bul 20→13; 25.7 s; $0.0405 |
+| `gpt-6-astra` | ←Sol: 100→83/100→100; -12.6%/+13.7% (`medium`) | Untested | 6/6; 118→143 (+25); slop 20→6 (lowest); facts 6/6; RU 1→0; bul 8→2; 50.6 s |
+| `claude-fable-5-2` | Untested | Untested | 6/6; 90→139 (+49, largest lift); slop 30→15; facts 6/6; RU 1→0; bul 38→14; 59.3 s; 4,258 thinking tok (5.0x baseline); $0.2664 |
 
-Sol→Argon delivered the largest total-token saving: on implementation task `T1`, 90,382→34,677 (-61.6%). Argon also had the largest writing lift; it replaced `gemini-4-neon-xhigh`, whose Round 1 calls took 3–5+ minutes and hit the five-minute Russian-edit timeout. Sol had zero Codex-judge slop on all three writing tasks. Opus's one loss was the unsupported Russian order-of-magnitude gloss described above.
+**Tier rankings reversed across domains, with different effort settings.** In A2A, `Sonnet` and `Astra` at `medium` dipped 91.7%→83.3% first pass and paid +13.4% net tokens; `Opus` led wire compression (-35.7% to -39.5%). In writing at `high`, `Astra` tied `Sol` for first (143/144), with lowest slop (6) and 6/6 facts. `Sonnet` beat `Opus` on score (141 vs 133), slop (7 vs 20), facts (6/6 vs 3/6), latency (25.7 vs 31.1 s), and list cost ($0.0405 vs $0.0702/call). `Terra` matched `Sonnet`'s 141/144 using 46 mean reasoning tokens. The presumed fast model, `Fable`, spent 4,258 thinking tokens versus `Opus`'s 1,387 (3.1x), $0.2664 versus `Sonnet`'s $0.0405/call (6.6x), and 59.3 s/call. `Opus` finished eighth (133/144, 5/6 wins, 3/6 facts), repeating the lone baseline loss on the same Russian edit task; `Luna` left the sole Russian `runtime` violation. Rankings apply to these tasks and settings.
+
+Sol→Argon's largest total-token saving was `T1`: 90,382→34,677 (-61.6%). Argon replaced `gemini-4-neon-xhigh`, whose Round 1 calls took 3–5+ minutes and hit the five-minute Russian-edit timeout.
 
 ## Keep the runtime boundary enforceable
 
