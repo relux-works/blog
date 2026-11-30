@@ -58,16 +58,37 @@ Both studies ran three matched arms: clean production output, clean instructions
 | Returning to clean production | Sender/Receiver output -23.0%/-33.3%; latency -15.4%/-24.0% | Claude thinking -44.0%, cost -32.0%; Codex reasoning -29.3% |
 | Citation failure | 3/121 in-role contradictions; 38/159 cross-role citations, 23.9% | 6 contradicted reviewer judgments on Claude segments; `DW-07` and `DW-09` each received 0/73 citations |
 
-Those costs varied sharply by model and role. The `gemini-4-argon-high` Receiver's output including thinking rose 96.1% against production, while some other pairs barely changed. Tagged `gpt-6-luna` Receivers broke 2/6 envelopes. Overall final pass fell from 24/24 to 22/24; the small-sample difference remained inconclusive (`p = 0.50`). Returning to clean production restored 24/24.
+Overall final pass fell from 24/24 to 22/24; the small-sample difference remained inconclusive (`p = 0.50`). Returning to clean production restored 24/24.
 
 The contradictions were concrete. Two Senders cited `A2A-C3`, which prohibits the placeholder `EVIDENCE: UNVERIFIED`, while printing that placeholder. Editorial reviewers found six contradicted links across Claude-writer segments involving `DW-02`, `DW-06`, or `DW-11`: segments cited scope, tradeoff, or factual-precision rules while making unsupported statements.
 
-Citation counts failed in opposite directions. Agent roles cited each other's rules in 23.9% of emitted citations. Meanwhile, the writing rules for document structure and language choice received no citations. Under the complete writing core, bullet lines had fallen 78% and Russian foreign-word violations 7 -> 0 in the preceding A/B study. That contrast defeats deletion by citation count; it does not isolate either rule's causal effect.
+Cross-role leakage was asymmetric. All 13 Sender-to-Receiver leaks (13/99 citations) came from Codex Senders: Terra 8, Sol 5, Opus 0, Neon 0. Receiver-to-Sender leaks reached 25/60 (41.7%) across all four Receivers. Meanwhile, writing rules for structure and language received no citations, although bullet lines fell 78% and Russian foreign-word violations 7 -> 0 in the preceding A/B study. Citation counts alone cannot justify deleting either rule or isolate its causal effect.
 
 The clean writing arm retained 265/288 rubric points, 92.0%, versus 270/288 with instrumentation. Both arms passed 12/12 factual judgments and had zero Russian word-choice violations. The five-point gain is 1.7% of the full rubric scale, a small observer-effect bump beside the measured reasoning tax. These citation claims support inspection; causal provenance and live precision/recall remain unestablished.
+
+### Per-model wins, spikes, and breaks
+
+Six flagship/cross-vendor pairings (`n=36`) improved first/final pass 91.7%→94.4%/94.4%→100.0%, wire -29.5%, Receiver output -20.5%, total one-shot tokens -4.8%. Mid-tier workers (`n=12`) dipped 91.7%→83.3% on first pass, stayed 91.7%→91.7% final, and paid +13.4% total tokens despite wire -26.9%.
+
+The eight-model table assigns each Round 3 pair to its Receiver (six tasks each). Short names identify counterpart models. A2A cells give **first/final pass (%)**, then **wire/total one-shot token deltas**, control→core. Marker deltas compare tagged with production; A2A output includes thinking. Writing cells give wins, score/144, slop defects, factual approvals, Russian violations, and bullet lines, in that order; changes are baseline→core. All models used `high` except Sonnet and Astra (`medium`).
+
+| Model | A2A Round 3 | Marker effects | Writing Round 3 |
+| --- | --- | --- | --- |
+| `gemini-4-neon-high` | Sender→Luna | Sender +38.0% (7,245→10,000 tokens) | Untested (Round 1 `xhigh` timed out) |
+| `gpt-6-luna` | ←Neon: 83→100/100→100; -47.7%/-12.3% | 2/6 broken envelopes (`T2`, `T3`); `T2` compile failure, 6/6→5/6 | Untested |
+| `claude-opus-5-5` | ←Opus: 83→83/83→100; -35.7%/+6.8%; ←Terra: 100→100/100→100; -4.5%/+5.0% | Sender→Sol +24.2% (6/6 clean); Receiver←Terra +6.1%, `T5` `FORBIDDEN` contradictions citing `A2A-R1`, 6/6→5/6; writing thinking +78.6%, USD +47.0%, all 6 distinct contradicted links | 5/6; 97→130 (+33); 34→19; 4/6; 1→0; 37→15 |
+| `gpt-6.1-sol` | ←Opus: 100→100/100→100; -39.5%/+6.1%; ←Sol: 100→100/100→100; -8.8%/+4.9% | Receiver←Opus +21.1%, 6/6 clean; writing reasoning +41.4%, 0/36 contradicted links | 6/6; 118→143 (+25); 19→5; 6/6; 1→0; 2→0 |
+| `gemini-4-argon-high` | ←Sol: 83→83/83→100; -15.6%/-18.8% | Receiver output +96.1%, latency +81.8% (50.8→92.4 s), 6/6 pass | 6/6; 92→134 (+42); 41→24; 4/6; 5→0; 30→0 |
+| `gpt-6.1-terra` | Sender→Opus | Sender +3.2% | Untested |
+| `claude-sonnet-5-5` | ←Opus: 83→83/83→83; -36.1%/+12.8%; no rework rescue | Untested | Untested |
+| `gpt-6-astra` | ←Sol: 100→83/100→100; -12.6%/+13.7% | Untested | Untested |
+
+Sol→Argon delivered the largest total-token saving: on implementation task `T1`, 90,382→34,677 (-61.6%). Argon also had the largest writing lift; it replaced `gemini-4-neon-xhigh`, whose Round 1 calls took 3–5+ minutes and hit the five-minute Russian-edit timeout. Sol had zero Codex-judge slop on all three writing tasks. Opus's one loss was the unsupported Russian order-of-magnitude gloss described above.
 
 ## Keep the runtime boundary enforceable
 
 Both projects converged on compact plain-language invariants, no phrasebooks, separate evaluation machinery, and disposable markers. Their histories implicate numeric micromanagement and judge-driven expansion; they do not establish a universal failure threshold at 4 KB. The byte-counting trap occurred below that size.
 
 For teams building a core, a `<= 4 KiB` runtime cap is a practical guardrail. Start with the strictest deterministic oracle the domain permits, then add blinded judges from different families where interpretation remains necessary. Keep compression quotas, scoring rubrics, and diagnostic markers outside production instructions. Retain exact numeric requirements that belong to the task itself. Before pruning an uncited rule, test the behavior it constrains: a zero marker count cannot make that decision.
+
+Pairing results remain specific to tested roles, tasks, and model versions: Argon's savings and writing gain coexisted with its marker spike; Terra's already-terse handoffs barely compressed. Rebenchmark each host's roster after model upgrades, separating flagship and mid-tier workers. Prioritize verbose Senders and multi-turn/fan-out chains for compression trials; terse Senders and short one-shot decisions offer less scope. Measure wall latency and reasoning spikes before enabling `xhigh` or diagnostic envelopes. Run the core's isolated bare-profile smoke check locally before production promotion.
