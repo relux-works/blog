@@ -1,6 +1,6 @@
 ---
 title: "Smaller Agent Handoffs, More Thinking Tokens"
-description: "An empirical A2A dialects study: 11081 sessions, three benchmark rounds, a byte-counting regression, and the limits of notation switching."
+description: "A2A dialects: 11,081 sessions, three A/B rounds (184 bare-profile cells), and a fourth-round bounded instruction-marker diagnostic study (72 matched cells; 256 bare-profile cells across all four rounds)."
 slug: "a2a-dialects-notation-switching"
 lang: "en"
 authors:
@@ -29,9 +29,12 @@ alongside the eventual gains.
 The engineering question is specific: can agents exchange contracts through
 familiar notation with less communication and receiver work, while preserving
 the constraints needed to complete a task? The evidence combines an anonymized
-production corpus with 184 bare-profile benchmark cells. The benchmark measures
-paired two-agent tasks; it does not establish production rework reductions or a
-general accuracy advantage.
+production corpus of 11,081 sessions with three A/B benchmark rounds totaling
+184 bare-profile cells. A separate fourth-round bounded instruction-marker
+diagnostic study adds 72 matched cells, bringing the total across all four rounds
+to 256 bare-profile cells. The A/B rounds measure paired two-agent tasks; Round 4
+measures diagnostic observability and overhead. These experiments do not establish
+production rework reductions or a general accuracy advantage.
 
 ## Large briefs still left contracts ambiguous
 
@@ -174,7 +177,7 @@ misreads a prohibited option as an allowed one cannot support a quality claim.
 V3 removed the numeric target and trimmed the core from 3,809 to 2,355 UTF-8
 bytes, about 38%; the final core is estimated at 720 tokens. Its 48 complete
 pairs produced 96 cells, zero cell errors, and zero unpaired cells. Together,
-the three rounds comprise 184 cells, with the final round providing the v3
+the three A/B rounds comprise 184 cells, with Round 3 providing the v3
 estimates:
 
 | Metric, 48 paired tasks | Prose control | V3 | Change and uncertainty |
@@ -225,9 +228,97 @@ For the Terra row, the report's -4.5% measures estimated wire tokens; it gives
 no separate per-pair byte delta. Treating that number as byte savings would
 silently change the metric.
 
+## Round 4 exposed rule contradictions and diagnostic overhead
+
+Rule citations sometimes contradicted the very output they accompanied. The
+Round 4 report (`docs/marker-diagnostics-report.md`) applied the bounded method from
+[Instruction Markers as Diagnostics](https://relux.works/en/blog/instruction-markers-as-diagnostics/)
+to the v3 core. The earlier study compared clean and tagged responses inside a
+shared envelope. Adding `clean-bare` measures total overhead against unstructured
+production output as well as incremental marker overhead.
+
+The design used four cross-vendor pairs across six tasks: `n = 24` matched triples,
+72 bare-profile cells, and zero harness errors. Claude, Codex, and Antigravity each
+served as both Sender and Receiver. Every triple used these three arms:
+
+| Arm | System core size | Output format |
+| --- | ---: | --- |
+| `clean-bare` | 2,355 B | Exact untagged production `CORE.md` v3; no envelope |
+| `clean-enveloped` | 2,600 B | `<<<SEG>>>`, without rule IDs |
+| `tagged-enveloped` | 2,880 B | `<<<SEG rules="...">>>`, with 10 reversible IDs: `A2A-C1..C3`, `A2A-D1..D5`, `A2A-R1..R2` |
+
+The source was pinned to SHA-256
+`ab1bfec876e0327b4927118ba9b1af8d7dbf8a4de7f614ca8d46de387d7bd2d8`.
+The harness concatenated returned segments before passing handoffs to Receivers
+or deliverables to verifiers. Each failed Receiver had at most one repair turn.
+
+The tagged arm produced 46 valid enveloped outputs: 24/24 Senders and 22/24
+Receivers. `gpt-6-luna` broke the Receiver envelope on `T2` and `T3`; those outputs
+are excluded from citation counts. The valid outputs emitted 159 citations
+(99 Sender, 60 Receiver), zero unknown IDs, and zero empty-link abstentions.
+Every valid response used exactly one segment covering its entire answer.
+
+Sender citations of `A2A-C1` (shorter than the source brief, without filler) and
+`A2A-C2` (one dialect block per handoff) were compatible in 24/24 responses each.
+Routing followed the concrete deliverable: all 4/4 Senders used `spec` for Go
+code on `T2-arch-gateway`. On `T4-cmd-migrator`, Claude and Gemini chose `spec`,
+while the two Codex Senders chose `cmd`. That 2-2 split made `A2A-D3` (`cmd`)
+the rarest dialect citation, at 2/24 Sender responses.
+
+Deterministic checks caught three contradictions among 121 in-role citations.
+On `T3-review-race`, `gemini-4-neon-high` and `gpt-6.1-sol` each cited `A2A-C3`,
+which forbids `EVIDENCE: UNVERIFIED`, while emitting that exact text. On
+`T5-arch-boundary`, Receiver `claude-opus-5-5` cited `A2A-R1`, requiring every
+handoff constraint to hold, while failing `FORBIDDEN` constraints.
+
+Cross-role leakage accounted for 38/159 citations (23.9%). Senders cited Receiver
+rules 13/99 times, all from Codex: eight from `gpt-6.1-terra`, five from
+`gpt-6.1-sol`. Receivers cited Sender rules 25/60 times across all four Receiver
+models, concentrated on `A2A-C1` (12), `A2A-C2` (7), and the prose tasks `T5`
+and `T6`. Both roles read the same ten-rule core; a citation still needs checking
+against the rule's role and the returned text.
+
+The three arms also separated envelope overhead from marker-and-citation overhead.
+The table reports paired API output-token and latency changes across 24 triples;
+output counters include vendor-reported thinking/reasoning tokens where providers
+bill them as output. Continuous-metric p-values use paired sign-flip tests.
+
+| Role | Comparison | API output-token change | Latency change |
+| --- | --- | --- | --- |
+| Sender | Envelope: `clean-bare` to `clean-enveloped` | -1.6%; p = 0.7111 | -1.2%; p = 0.7080 |
+| Sender | Markers: `clean-enveloped` to `tagged-enveloped` | +32.0%, +925.5 tokens; p = 0.0003 | +19.6%; p = 0.0008 |
+| Sender | Total: `clean-bare` to `tagged-enveloped` | +29.8%, 2,940 to 3,817 tokens; p = 0.0002 | +18.1%; p = 0.0004 |
+| Receiver | Envelope: `clean-bare` to `clean-enveloped` | +16.0%, +397.8 tokens; p = 0.0039 | +12.0%; p = 0.0045 |
+| Receiver | Markers: `clean-enveloped` to `tagged-enveloped` | +29.2%; p = 0.2265 | +17.5%; p = 0.4589 |
+| Receiver | Total: `clean-bare` to `tagged-enveloped` | +49.8%, 2,487 to 3,726 tokens; p = 0.0237 | +31.6%; p = 0.0228 |
+
+The Sender envelope delta was statistically inconclusive; the marker-and-citation
+increment was significant. Receiver marker overhead was vendor-skewed and
+inconclusive in aggregate. Against `clean-bare`, Gemini 4 had the largest
+API-output surges including thinking: +38.0% for Sender `gemini-4-neon-high`,
+and +96.1% for Receiver `gemini-4-argon-high`, whose latency rose 81.8%.
+Claude Opus 5.5 added 24.2% Sender and 6.1% Receiver output tokens. Codex token
+deltas ranged from +3.2% to +21.1%, yet Codex produced all 13 Sender cross-role
+citations and both Receiver envelope failures (`gpt-6-luna`). Each pair contributed
+six tasks, so these vendor differences remain small-sample observations.
+
+Stripping both markers and envelopes, from `tagged-enveloped` back to `clean-bare`,
+reduced Sender API output tokens by 23.0% and Receiver output tokens by 33.3%;
+latency fell 15.4% and 24.0%, respectively. Both Receiver envelope failures
+disappeared. Final pass was 24/24 (100.0%) for `clean-bare`, versus 22/24 (91.7%)
+for `tagged-enveloped`. McNemar `p = 0.5000` is non-significant at `n = 24`;
+this observed recovery does not establish a general quality advantage.
+
+The 118/121 compatible in-role citations establish observable text/verifier
+alignment only. Causal provenance, chain-of-thought access, and precision/recall
+remain unsupported; the full negative candidate universe is unlabeled. With one
+segment per valid response and zero abstentions, the study measures response-level
+alignment, with no span-level attribution. Markers belong solely in disposable,
+SHA-256-pinned evaluation copies and never in production `CORE.md`.
+
 ## Complete prose and short decisions set the boundary
 
-First-pass accuracy stayed at 91.7% in both arms, and the final 93.8% versus
+In Round 3, first-pass accuracy stayed at 91.7% in both arms, and the final 93.8% versus
 97.9% comparison was not significant (`p = 0.50`). Control Senders already wrote
 complete briefs averaging 4,345 bytes, and both arms passed every compiled Go
 task. The corpus prose-only tier instead
@@ -270,4 +361,6 @@ including reasoning alongside Receiver work on the intended task and reuse
 pattern. If an already-terse Sender or a one-shot architecture decision shows a
 total-token regression, retain prose for that route. Remove numeric compression
 targets from the model's instructions and count bytes in the harness, where
-counting cannot consume the model's reasoning budget.
+counting cannot consume the model's reasoning budget. Keep diagnostic instruction
+markers inside disposable, SHA-256-pinned evaluation runs; strip both markers and
+envelopes back to clean untagged text before deployment.
