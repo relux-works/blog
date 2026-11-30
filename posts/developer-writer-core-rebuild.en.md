@@ -55,11 +55,15 @@ Round 1's 3,570-byte core improved structure but induced robotic provenance stam
 
 Round 3 tightened Rules 2, 5, and 11: preserve metric names, derive boundaries from the text's actual scope, and avoid repeating identical measurements. The final 3,904-byte core, SHA-256 prefix `0672954ec840`, won 17 ballots against one baseline win, with zero ties. Scores rose from 307/432 to 407/432, a mean gain of 5.56/24; counted prose defects fell from 94 to 48, or 48.9%.
 
-| Writer | Core wins | Baseline score | Core score |
-| --- | ---: | ---: | ---: |
-| `codex/gpt-6.1-sol` | 6/6 | 118/144 | 143/144 |
-| `agy/gemini-4-argon-high` | 6/6 | 92/144 | 134/144 |
-| `claude/claude-opus-5-5` | 5/6 | 97/144 | 130/144 |
+Each writer received 6 ballots across 3 EN/RU tasks at `high`. Arrows show baseline to core; marker results come from the separate experiment below.
+
+| Writer | Core wins | Score /144 (gain) | Judged prose defects | Core facts OK | RU foreign-word violations | Bullet lines | Marker arm vs `clean-prod` |
+| --- | ---: | --- | --- | --- | ---: | ---: | --- |
+| `codex/gpt-6.1-sol` | 6/6 | 118 → 143 (+25) | 19 → 5; core: 0 on all 3 tasks (Codex judge) | 6/6 | 1 → 0 | 2 → 0 | +41.4% reasoning tokens; 0/36 contradicted links |
+| `agy/gemini-4-argon-high` | 6/6 | 92 → 134 (+42, largest lift) | 41 → 24 | 4/6; Codex judge flagged minor extrapolation in both arms on 2 tasks | 5 → 0 | 30 → 0 | Not run in the two-family marker experiment |
+| `claude/claude-opus-5-5` | 5/6 | 97 → 130 (+33) | 34 → 19 | 4/6 | 1 → 0 | 37 → 15 | +78.6% thinking tokens, +47.0% USD; all 6 distinct contradicted links across `DW-02`, `DW-06`, `DW-11` |
+
+The models failed differently: Round 1's `gemini-4-neon-xhigh` timed out; `gemini-4-argon-high` made the largest structural and Russian-word-choice gains from baseline bullet soup and calques. Claude gained structure but showed factual extrapolation under scope rules and the largest marker thinking surge. Codex stayed tightest on facts and rule citations.
 
 All 12 invariants improved. Bounded scope gained 18 points, tradeoffs 16, concrete openings 14, and proportional headings 13; the score for naming actors recovered to a +2 delta. Mechanical counts independently showed Russian foreign-word violations falling from seven to zero and bullet lines from 69 to 15, a 78% reduction. [Representative outputs](https://github.com/relux-works/semantic-cores/tree/3bab7ea527f6c0e168095dac3699b3b808f4947a/articles/developer-writer/bare-ab-20261130) preserve the resulting prose.
 
@@ -93,5 +97,7 @@ Rules for proportional headings (`DW-07`) and natural target-language wording (`
 Independent link review found editorial contradictions beneath the structural pass. Claude classified 72 links as compatible and one as contradicted; Codex classified 68 and five. All 36 Codex-writer links were compatible under both reviewers. All six contradicted judgments concerned distinct Claude-writer segments, including a paragraph claiming an unmeasured design history while citing the rule against inventing such history. Compatibility establishes neither causal provenance nor precision or recall: the unlinked candidate universe remains unlabeled.
 
 Blinded quality review produced 12 ballots. Clean production scored 265/288 (92.0%); reconstructed tagged prose scored 270/288 (93.8%). Both preserved facts on 12/12 ballots and had zero Russian violations; prose defects fell from 37 to 29. Forced tie-breaks favored tagged output 10 to 2, including four equal-score ballots. The numeric gain was five points, about 1.7 percentage points, alongside a 41–79% reasoning-token increase against production.
+
+Per-model scores apply to the measured host and releases; do not carry their ranking across model generations. On a different model roster, run `semcore eval run` on a small representative English/target-language slice before adopting `developer-writer`. Check wall latency and reasoning or thinking spikes at your chosen effort tier, then `semcore gate-word-choice` and bullet/heading counts. Check factual preservation with a blind judge from another model family: scope and tradeoff rules can push verbose models to extrapolate unstated claims.
 
 The practical decision in [semantic-cores](https://github.com/relux-works/semantic-cores) is to keep the compact, untagged core in runtime context and reserve markers for focused editorial diagnosis. Marker auditing exposed real rule-to-prose contradictions, but this small workload gives no reason to pay its production tax on every article. Keep the byte gates, inspect factual slips, and require evidence beyond citation counts before removing a rule.
