@@ -17,6 +17,7 @@ aiSystems:
   - "OpenAI Codex"
   - "Claude Opus 5.5"
   - "Gemini 4 Argon"
+  - "Gemini 4 Neon"
 ---
 
 Our `developer-writer` core reached 9,130 bytes while we were arguing that semantic cores should stay compact. During the October 2026 v27 campaign, we kept adding defensive clauses to answer automated judge objections. Five rules consumed 80.7% of the file. The campaign was later recorded as [non-qualifying](https://github.com/relux-works/semantic-cores/blob/3bab7ea527f6c0e168095dac3699b3b808f4947a/docs/research/semantic-core-validation-disposition-20261011.md).
@@ -25,31 +26,31 @@ That failure put our own [runtime boundary argument](https://relux.works/en/blog
 
 ## Judge objections had become runtime instructions
 
-The core had grown nearly threefold from roughly 3.1 KB. Rules 1, 5, 6, 11, and 12 occupied about 7.4 KB. The skill entry point reached roughly 4.5 KB, with 71.6% devoted to evaluation routing; another 30 KB evaluation protocol lived inside the runtime skill directory. Taxonomy descriptions duplicated entire rule paragraphs, bringing `taxonomy.json` to 10,253 bytes.
+The core had grown nearly threefold from roughly 3.1 KB. Rules 1, 5, 6, 11, and 12 occupied about 7.4 KB. The skill entry point reached 4,936 bytes, with 71.6% devoted to evaluation routing; another 30 KB evaluation protocol lived inside the runtime skill directory. Taxonomy descriptions duplicated entire rule paragraphs, bringing `taxonomy.json` to 10,253 bytes.
 
-The supporting Python harness reached 228 KB and 4,971 lines, accompanied by an 85 KB, 1,472-line protocol. Its offline tests took roughly 487 seconds, or 1,242 seconds before dead pilot fixtures were removed. Those figures quantify code volume and test duration. Our operational diagnosis was judge overfitting: objections were driving increasingly specific runtime clauses while the validation campaign still failed to qualify.
+The main Python mutation-evaluation script (`tools/evaluate_mutations.py`) reached 228 KB and 4,971 lines, accompanied by an 85 KB, 1,472-line protocol. During local pre-rebuild runs, the legacy offline Python test suite took roughly 487 seconds, or 1,242 seconds before dead pilot fixtures were removed (full timing logs were not retained in the repository). Those figures quantify code volume and test duration. Our operational diagnosis was judge overfitting: objections were driving increasingly specific runtime clauses while the validation campaign still failed to qualify.
 
 ## A byte budget made the boundary enforceable
 
-The [Go rebuild](https://github.com/relux-works/semantic-cores/commit/ccea3c91c3ee4c396ff0e0b8f18520b78245bf8f) removed all 28 Python files, both large protocols, and the old harness: +6,371 / -20,113 lines, a net reduction of 13,742. A zero-dependency Go 1.25 standard-library CLI replaced the evaluation machinery. Its race-enabled suite, `go test -race -count=1 ./...`, covered 12 packages in about five seconds, roughly 100 times faster than the 487-second legacy suite. This compares the two suites' runtimes; it does not establish equivalent test coverage.
+The [Go rebuild](https://github.com/relux-works/semantic-cores/commit/ccea3c91c3ee4c396ff0e0b8f18520b78245bf8f) removed all 28 Python files, both large protocols, and the old harness: +6,371 / -20,113 lines, a net reduction of 13,742. A zero-dependency Go 1.25 standard-library CLI replaced the evaluation machinery. Its race-enabled suite, `go test -race -count=1 ./...`, covered 11 Go packages at the rebuild commit (expanding to 12 once the marker-diagnostics package was added) and finished in about five seconds during local verification, roughly 100 times faster than the 487-second legacy run. This compares observed runtimes of two different suites; it does not establish equivalent test coverage.
 
 The CLI now enforces size limits through `semcore gate-runtime-plane` and `semcore check`:
 
 | Artifact | Before | Rebuilt | Enforced limit |
 | --- | ---: | ---: | --- |
 | `CORE.md` | 9,130 bytes | 3,904 bytes | 4,096 bytes |
-| `SKILL.md` | About 4.5 KB | 1,280 bytes | 2,048 bytes |
+| `SKILL.md` | 4,936 bytes | 1,280 bytes | 2,048 bytes |
 | `taxonomy.json` | 10,253 bytes | 2,908 bytes | 300 runes per description |
 
 The purified [core](https://github.com/relux-works/semantic-cores/blob/3bab7ea527f6c0e168095dac3699b3b808f4947a/cores/developer-writer/CORE.md) contains 12 consecutively numbered prose invariants, zero contract IDs, and zero taxonomy keys. The [skill](https://github.com/relux-works/semantic-cores/blob/3bab7ea527f6c0e168095dac3699b3b808f4947a/agents/skills/semantic-core-developer-writer/SKILL.md) directory contains no evaluation-harness references. Compactness became a mechanical gate; usefulness still required model evaluation.
 
 ## Three rounds exposed what compact rules could still break
 
-The [bare-profile A/B study](https://github.com/relux-works/semantic-cores/blob/3bab7ea527f6c0e168095dac3699b3b808f4947a/cores/developer-writer/reports/bare-profile-ab-20261130.md) used a Go HTTP pricing-cache draft, a Russian MCP token-accounting edit, and a Qualcomm Cloud AI 100 bring-up summary. Each writer ran in an ephemeral `0700` directory outside the home directory and Git repositories, with ambient agent environment variables scrubbed. Baseline received one neutral writing instruction; the treatment loaded only `CORE.md`.
+The [bare-profile A/B study](https://github.com/relux-works/semantic-cores/blob/3bab7ea527f6c0e168095dac3699b3b808f4947a/cores/developer-writer/reports/bare-profile-ab-20261130.md) used a Go HTTP pricing-cache draft, a Russian MCP token-accounting edit, and a Qualcomm Cloud AI 100 bring-up summary. Each writer ran in an ephemeral `0700` temporary directory with ambient agent environment variables scrubbed. Baseline received one neutral writing instruction; the treatment loaded only `CORE.md`.
 
 Claude Code, Codex CLI, and Antigravity CLI supplied the writers. Rounds 2 and 3 used `claude-opus-5-5`, `gpt-6.1-sol`, and `gemini-4-argon-high`, all at `high` effort. Round 1 instead used `gemini-4-neon-xhigh` at `xhigh`: calls took 3–5+ minutes, and the Russian core arm hit the five-minute timeout. The later rounds standardized effort; Round 1 remained an incomplete, differently configured run.
 
-A/B assignments came from `crypto/rand` and stayed outside judge packets. Two judges, `claude-opus-5-5` and `gpt-6.1-sol`, independently scored each pair across 12 invariants, 0–2 points each, plus prose defects and factual preservation. Nine pairs produced 18 ballots per round; ballots share outputs and are not independent writing trials.
+A/B assignments came from `crypto/rand` and stayed outside judge packets. Two judges, `claude-opus-5-5` and `gpt-6.1-sol`, independently scored each pair across 12 invariants, 0–2 points each, plus prose defects and factual preservation. The design scheduled nine pairs and 18 ballots per round, which completed in Rounds 2 and 3; ballots share outputs and are not independent writing trials.
 
 Round 1's 3,570-byte core improved structure but induced robotic provenance stamps such as "by reasoning" and "were supplied". The word policy also lacked Confluence, Jira, Postgres, Redis, SQLite, and canonical Russian MCP. Round 2 removed the stamps and won 16 ballots against two baseline wins at 3,830 bytes. Yet the named-actor invariant fell from 29/36 to 28/36: scope and tradeoff instructions encouraged unsupported extrapolation, including replacing "performance" with "throughput" and inventing untested scope history.
 
@@ -175,9 +176,9 @@ Against production, tagging plus the envelope increased Claude thinking tokens 7
 
 Rules for proportional headings (`DW-07`) and natural target-language wording (`DW-09`) received zero of 73 citations in all six tagged cells. Yet Round 3 showed +13 points for headings, sharply fewer bullets, and zero Russian foreign-word violations. Those whole-core comparisons cannot isolate either rule's causal contribution, but they make zero citations an inadequate deletion criterion. Document-wide structure and negative constraints need not map neatly onto one paragraph. Conversely, the code-example rule appeared only in the code task: four links across two cells.
 
-Independent link review found editorial contradictions beneath the structural pass. Claude classified 72 links as compatible and one as contradicted; Codex classified 68 and five. All 36 Codex-writer links were compatible under both reviewers. All six contradicted judgments concerned distinct Claude-writer segments, including a paragraph claiming an unmeasured design history while citing the rule against inventing such history. Compatibility establishes neither causal provenance nor precision or recall: the unlinked candidate universe remains unlabeled.
+Independent link review found editorial contradictions beneath the structural pass. Claude classified 72 links as compatible and one as contradicted; Codex classified 68 and five. All 36 Codex-writer links were compatible under both reviewers. All six contradicted reviewer judgments concerned Claude-writer segments, including a paragraph claiming an unmeasured design history while citing the rule against inventing such history. Compatibility establishes neither causal provenance nor precision or recall: the unlinked candidate universe remains unlabeled.
 
-Blinded quality review produced 12 ballots. Clean production scored 265/288 (92.0%); reconstructed tagged prose scored 270/288 (93.8%). Both preserved facts on 12/12 ballots and had zero Russian violations; prose defects fell from 37 to 29. Forced tie-breaks favored tagged output 10 to 2, including four equal-score ballots. The numeric gain was five points, about 1.7 percentage points, alongside a 41–79% reasoning-token increase against production.
+Blinded quality review produced 12 ballots. Clean production scored 265/288 (92.0%); reconstructed tagged prose scored 270/288 (93.8%). Both preserved facts on 12/12 ballots and had zero Russian violations; prose defects fell from 37 to 29. Forced-choice verdicts favored tagged output 10 to 2, including four equal-score ballots. The numeric gain was five points, about 1.7 percentage points, alongside a 41–79% reasoning-token increase against production.
 
 Per-model scores apply to the measured host and releases; do not carry their ranking across model generations. On a different model roster, run `semcore eval run` on a small representative English/target-language slice before adopting `developer-writer`. Check wall latency and reasoning or thinking spikes at your chosen effort tier, then `semcore gate-word-choice` and bullet/heading counts. Check factual preservation with a blind judge from another model family: scope and tradeoff rules can push verbose models to extrapolate unstated claims.
 
