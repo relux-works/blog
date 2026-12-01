@@ -1,6 +1,6 @@
 ---
 title: "Rebuilding a Writing Core After Judge Overfitting"
-description: "A compact writing core improved blinded evaluations after a failed validation campaign, while temporary instruction markers exposed editorial slips and substantial reasoning costs."
+description: "A compact writing core won 74 of 78 blind ballots across 13 models; factual slips, local thinking timeouts, and marker-auditing costs still constrained its use."
 slug: "developer-writer-core-rebuild"
 lang: "en"
 authors:
@@ -59,55 +59,96 @@ All 12 invariants improved. Bounded scope gained 18 points, tradeoffs 16, concre
 
 The remaining baseline win matters. On Claude's Russian edit, the Codex judge preferred baseline 19/24 to core 18/24 because of an unstated order-of-magnitude gloss; the Claude judge gave core +5 on that same pair. Aggregate factual-preservation passes stayed 9/9 for both arms under Claude and 5/9 under Codex. Minor extrapolation sensitivity remained in both arms for the Claude and Antigravity writers. Explicit boundaries also increased word counts. Better rubric scores did not guarantee factual improvement or shorter articles.
 
-## Eight current-generation models flipped the tier ranking
+## Thirteen models changed the tier ranking and exposed a local limit
 
-The fresh eight-model sweep put `gpt-6-astra` alongside `gpt-6.1-sol` at the top and `claude-opus-5-5` last by core score. After the three-model refinement loop, `semcore eval run --roster full --live` tested the final 3,904-byte `CORE.md`, SHA-256 prefix `0672954ec840`, across all 8 locally available current-generation models at `high` on the same 3 EN/RU tasks. This was one unified bare-profile A/B run: 48 isolated writer calls, 24 blinded pairs, and 0 errors. The [full report at commit `e5b33d52`](https://github.com/relux-works/semantic-cores/blob/e5b33d5287c60200f1b7c904979a6888713d5904/cores/developer-writer/reports/full-roster-ab-20261201.md) records fresh outputs throughout; the earlier rounds supplied the core being tested.
+The 13-model bare-profile A/B comparison tied `gpt-6-astra` with `gpt-6.1-sol` at the top, while local `qwen3.8-27b` needed thinking disabled to finish with the core. The [full report](https://github.com/relux-works/semantic-cores/blob/d32d36c7862c70e29bc32131ea979defa92b5425/cores/developer-writer/reports/full-roster-ab-20261201.md) combines three runs made on the same day, December 1, 2026. All used identical `CORE.md` bytes (3,904 bytes, `SHA-256` prefix `0672954ec840`), the same 3 English/Russian tasks, and the same dual blind judges: `claude-opus-5-5` and `gpt-6.1-sol`, both at `high`. Each pair received independent randomized A/B labels. These were fresh outputs after the three-model refinement loop.
 
-Both `claude-opus-5-5` and `gpt-6.1-sol` judged every pair blindly at `high`, producing 48 ballots: **47 core wins, 1 baseline win, 0 ties (97.9%)**. Total scores rose from 822/1,152 (71.4%) to 1,109/1,152 (96.3%), a gain of +287 and a mean +5.98/24. Judged prose defects fell 209 → 103 (-50.7%), bullet lines 158 → 48 (-69.6%), and Russian foreign-word violations 8 → 1 (-87.5%). Factual-preservation passes fell 43/48 → 41/48.
+The three runs had distinct configurations and outcomes:
 
-Each judge scored 24 pairs. Arrows throughout this section show baseline → core.
+| Run | Writers and configuration | Scored result |
+| --- | --- | --- |
+| Base 8 models | Claude Code: `claude-opus-5-5`, `claude-sonnet-5-5`, `claude-fable-5-2`; Codex CLI: `gpt-6.1-sol`, `gpt-6.1-terra`, `gpt-6-luna`, `gpt-6-astra`; Antigravity: `gemini-4-argon-high`. All at `high`; Antigravity used text output. | 48 writer calls, 48 ballots, 47/48 core wins; 822 → 1,109/1,152. |
+| Antigravity extension | `gemini-4-neon-high`, `gemini-4-carbon-high`, `gemini-4-neon-xhigh`, `gemini-4-hydrogen-high`; `high` except `gemini-4-neon-xhigh` at `xhigh`. JSON output captured exact `thinking_tokens`. | 24 writer calls, 24 ballots, 22/24 core wins; 387 → 542/576. |
+| Local offline extension | Dense `Qwen3.8-27B`, `Q4_K_XL`, served as `local/qwen3.8-27b` by `llama-server --parallel 1` with serialized HTTP calls. Default thinking and `--local-no-think` tested separately. | 6 non-thinking writer calls, 6 ballots, 5/6 core wins; 82 → 100/144. Another 6 default-thinking calls recorded 3 core timeouts. |
 
-| Judge | Core wins | Score /576 | Judged prose defects | Facts OK /24 |
-| --- | ---: | --- | --- | --- |
-| `claude-opus-5-5` | 24/24 | 381 → 565 | 140 → 65 | 23 → 23 |
-| `gpt-6.1-sol` | 23/24 | 441 → 544 | 69 → 38 | 20 → 18 |
+The completed comparisons produced **74 core wins, 4 baseline wins, and 0 ties across 78 ballots (94.9%)**. Total scores rose from 1,291/1,872 (69.0%) to 1,751/1,872 (93.5%): +460, or +5.90/24 per ballot. Judged prose defects fell 377 → 221 (-41.4%), bullet lines 234 → 59 (-74.8%), and Russian foreign-word violations 16 → 1 (-93.8%). Yet `facts_preserved` passes fell 69/78 → 64/78. The local timeout failures remain part of the report but have no scored ballots.
 
-Across 48 ballots, each invariant could earn 96 points. Scores improved on 11/12 invariants, with gains from +3 to +53, led by bounded question and scope (+53), explicit tradeoffs and boundaries (+45), and a consequence-led close (+38). Target-language word choice stayed flat at 95/96 → 95/96; no invariant declined.
+Each judge scored 39 completed pairs. Arrows throughout this section show baseline → core.
 
-The complete leaderboard is sorted by core score, with ties kept adjacent. Each writer received 6 ballots across the 3 tasks. Facts are passes out of 6; prose defects are judge counts, while violations and bullet lines are mechanical counts.
+| Judge | Core wins | Baseline wins | Score /936 | Judged prose defects | Facts OK /39 |
+| --- | ---: | ---: | --- | --- | --- |
+| `claude-opus-5-5` | 38/39 | 1/39 | 595 → 890 | 248 → 133 | 37 → 38 |
+| `gpt-6.1-sol` | 36/39 | 3/39 | 696 → 861 | 129 → 88 | 32 → 26 |
 
-| Writer | Core wins | Score /144 (gain) | Judged prose defects | Facts OK /6 | RU foreign-word violations | Bullet lines |
-| --- | ---: | --- | --- | --- | --- | --- |
-| `codex/gpt-6-astra` | 6/6 | 118 → 143 (+25) | 20 → 6 | 6 → 6 | 1 → 0 | 8 → 2 |
-| `codex/gpt-6.1-sol` | 6/6 | 118 → 143 (+25) | 18 → 8 | 6 → 6 | 1 → 0 | 5 → 3 |
-| `claude/claude-sonnet-5-5` | 6/6 | 95 → 141 (+46) | 27 → 7 | 6 → 6 | 1 → 0 | 20 → 13 |
-| `codex/gpt-6.1-terra` | 6/6 | 109 → 141 (+32) | 21 → 9 | 6 → 6 | 0 → 0 | 11 → 0 |
-| `claude/claude-fable-5-2` | 6/6 | 90 → 139 (+49) | 30 → 15 | 6 → 6 | 1 → 0 | 38 → 14 |
-| `codex/gpt-6-luna` | 6/6 | 107 → 135 (+28) | 21 → 12 | 5 → 4 | 0 → 1 | 6 → 0 |
-| `agy/gemini-4-argon-high` | 6/6 | 86 → 134 (+48) | 37 → 26 | 3 → 4 | 2 → 0 | 28 → 0 |
-| `claude/claude-opus-5-5` | 5/6 | 99 → 133 (+34) | 35 → 20 | 5 → 3 | 2 → 0 | 42 → 16 |
+Across all 13 models, 11/12 invariants improved. Bounded question and scope gained +86, explicit tradeoffs and boundaries +69, and consequence-led closing +64; target-language word choice rose 148 → 152/156. Naming actors and actions (`named-actor-and-action`) declined 134 → 126/156 (-8). The four JSON-instrumented Gemini models contributed a 46 → 34 regression (-12), outweighing +4 across the other 9 models. Their abstract boundary phrasing weakened concrete actors even as all four eliminated bullets (60 → 0) and Russian foreign-word violations (5 → 0).
 
-Cost and latency follow the same order. Each value is a mean across 3 calls per arm. Token counts are Codex reasoning tokens or Claude thinking tokens; the CLI for `gemini-4-argon-high` did not expose them. Dollar values are CLI-reported list costs; Codex and that CLI supplied no dollar figures.
+The complete leaderboard is sorted by core score. Each writer received 6 ballots across 3 tasks. Facts are passes out of 6; prose defects are judge counts, while violations and bullet lines are mechanical counts. All writers used `high` except `gemini-4-neon-xhigh` (`xhigh`) and the scored local model (thinking disabled).
 
-| Writer | Seconds/call | Reasoning or thinking tokens/call | CLI list USD/call |
-| --- | --- | --- | --- |
-| `codex/gpt-6-astra` | 46.9 → 50.6 | 153 → 228 | n/a |
-| `codex/gpt-6.1-sol` | 36.7 → 42.3 | 294 → 456 | n/a |
-| `claude/claude-sonnet-5-5` | 14.6 → 25.7 | 504 → 1,834 | $0.0234 → $0.0405 |
-| `codex/gpt-6.1-terra` | 29.3 → 32.2 | 21 → 46 | n/a |
-| `claude/claude-fable-5-2` | 23.0 → 59.3 | 847 → 4,258 | $0.1132 → $0.2664 |
-| `codex/gpt-6-luna` | 29.3 → 35.0 | 220 → 386 | n/a |
-| `agy/gemini-4-argon-high` | 49.1 → 120.8 | n/a | n/a |
-| `claude/claude-opus-5-5` | 18.3 → 31.1 | 379 → 1,387 | $0.0488 → $0.0702 |
+| Writer / mode | Core wins | Score /144 (gain) | Judged prose defects | Facts OK /6 | RU foreign-word violations | Bullet lines |
+| --- | --- | --- | --- | --- | --- | --- |
+| `codex/gpt-6-astra` (`high`) | 6/6 | 118 → 143 (+25) | 20 → 6 | 6 → 6/6 | 1 → 0 | 8 → 2 |
+| `codex/gpt-6.1-sol` (`high`) | 6/6 | 118 → 143 (+25) | 18 → 8 | 6 → 6/6 | 1 → 0 | 5 → 3 |
+| `claude/claude-sonnet-5-5` (`high`) | 6/6 | 95 → 141 (+46) | 27 → 7 | 6 → 6/6 | 1 → 0 | 20 → 13 |
+| `codex/gpt-6.1-terra` (`high`) | 6/6 | 109 → 141 (+32) | 21 → 9 | 6 → 6/6 | 0 → 0 | 11 → 0 |
+| `claude/claude-fable-5-2` (`high`) | 6/6 | 90 → 139 (+49) | 30 → 15 | 6 → 6/6 | 1 → 0 | 38 → 14 |
+| `agy/gemini-4-neon-high` (`high`) | 6/6 | 98 → 137 (+39) | 31 → 21 | 6 → 6/6 | 1 → 0 | 14 → 0 |
+| `codex/gpt-6-luna` (`high`) | 6/6 | 107 → 135 (+28) | 21 → 12 | 5 → 4/6 | 0 → 1 | 6 → 0 |
+| `agy/gemini-4-carbon-high` (`high`) | 6/6 | 97 → 135 (+38) | 34 → 20 | 6 → 5/6 | 2 → 0 | 17 → 0 |
+| `agy/gemini-4-neon-xhigh` (`xhigh`) | 5/6 | 97 → 135 (+38) | 32 → 23 | 6 → 5/6 | 1 → 0 | 17 → 0 |
+| `agy/gemini-4-hydrogen-high` (`high`) | 5/6 | 95 → 135 (+40) | 34 → 22 | 5 → 3/6 | 1 → 0 | 12 → 0 |
+| `agy/gemini-4-argon-high` (`high`) | 6/6 | 86 → 134 (+48) | 37 → 26 | 3 → 4/6 | 2 → 0 | 28 → 0 |
+| `claude/claude-opus-5-5` (`high`) | 5/6 | 99 → 133 (+34) | 35 → 20 | 5 → 3/6 | 2 → 0 | 42 → 16 |
+| `local/qwen3.8-27b` (`no-think`) | 5/6 | 82 → 100 (+18) | 37 → 32 | 3 → 4/6 | 3 → 0 | 16 → 11 |
 
-Four results change the model-selection decision on this workload:
+Each performance value below is a mean across 3 calls per arm. Codex reports reasoning tokens; Claude and Antigravity JSON report thinking tokens. Antigravity text mode exposed no token count for `gemini-4-argon-high`. Claude dollar values are CLI-reported list costs; Codex and Antigravity provide no USD billing fields. Local API cost excludes hardware and electricity.
 
-1. **The flagship label did not predict editorial quality.** `gpt-6-astra`, `claude-sonnet-5-5`, and `gpt-6.1-terra` all beat `claude-opus-5-5` on score, prose defects, and factual preservation. `gpt-6-astra` left the fewest defects. `claude-sonnet-5-5` also beat the flagship on latency and reported list cost and was the fastest core writer. Both it and `gpt-6.1-terra` received zero defects from the Codex judge on all tasks; the latter used the fewest mean reasoning tokens. The tables support those choices here; missing dollar figures prevent a roster-wide cost ranking.
-2. **The fast tier inverted at `high`.** `claude-fable-5-2` gained the most rubric points, yet thinking rose 5.0x from its baseline. Its core thinking count was 3.1x `claude-opus-5-5` (4,258 vs 1,387), and latency rose 2.6x from baseline to nearly twice that flagship's core latency (59.3 vs 31.1 seconds). Core list cost was 3.8x `claude-opus-5-5` and 6.6x `claude-sonnet-5-5` ($0.2664 vs $0.0702 and $0.0405 per call). A fast-tier model can become slow and expensive under a dense core at high effort.
-3. **The flagship repeated its Russian-edit extrapolation.** The sole loss came from `claude-opus-5-5` under the Codex judge. Core scored 20/24 against baseline 18/24, but factual preservation changed from true to false: the text turned Jira `fields=` into proven backend savings and invented a claim that other sample sizes had not been tested. The fresh sweep reproduced the failure mode seen in Round 3 despite the rubric gain.
-4. **Mechanical checks and latency still changed the choice.** `gpt-6-luna` caused the sole Russian core violation by leaving `"runtime"` on line 1. `gemini-4-argon-high` rescued the lowest baseline score, but latency rose 2.5x and was the slowest in the sweep (49.1 → 120.8 seconds); it also retained the most prose defects. Removing bullets and foreign words did not remove every editorial problem.
+| Writer | Mean words | Seconds/call | Reasoning or thinking tokens/call | CLI list USD/call |
+| --- | --- | --- | --- | --- |
+| `codex/gpt-6-astra` | 521 → 544 | 46.9 → 50.6 | 153 → 228 | n/a |
+| `codex/gpt-6.1-sol` | 496 → 570 | 36.7 → 42.3 | 294 → 456 | n/a |
+| `claude/claude-sonnet-5-5` | 510 → 621 | 14.6 → 25.7 | 504 → 1,834 | $0.0234 → $0.0405 |
+| `codex/gpt-6.1-terra` | 431 → 510 | 29.3 → 32.2 | 21 → 46 | n/a |
+| `claude/claude-fable-5-2` | 582 → 732 | 23.0 → 59.3 | 847 → 4,258 | $0.1132 → $0.2664 |
+| `agy/gemini-4-neon-high` | 527 → 705 | 58.3 → 138.3 | 4,730 → 12,386 | n/a |
+| `codex/gpt-6-luna` | 404 → 512 | 29.3 → 35.0 | 220 → 386 | n/a |
+| `agy/gemini-4-carbon-high` | 544 → 699 | 254.9 → 456.1 | 16,116 → 29,925 | n/a |
+| `agy/gemini-4-neon-xhigh` | 533 → 844 | 140.3 → 310.0 | 13,282 → 31,926 | n/a |
+| `agy/gemini-4-hydrogen-high` | 469 → 624 | 27.4 → 51.4 | 3,345 → 8,004 | n/a |
+| `agy/gemini-4-argon-high` | 546 → 736 | 49.1 → 120.8 | n/a (text mode) | n/a |
+| `claude/claude-opus-5-5` | 608 → 728 | 18.3 → 31.1 | 379 → 1,387 | $0.0488 → $0.0702 |
+| `local/qwen3.8-27b` | 596 → 521 | 113.9 → 106.2 | 0 → 0 | $0 (local) |
 
-Each model-task cell ran once. The two judges shared the same output pairs, so ballots do not represent independent writing trials. Choose from these measured configurations, then rerun representative tasks at the intended effort before treating the tier ranking as a purchasing or deployment rule.
+### More thinking did not buy better Gemini edits
+
+Within Antigravity, `gemini-4-neon-high` led at 137/144 with 6/6 wins and 6/6 factual-preservation passes. Moving to `gemini-4-neon-xhigh` raised mean thinking tokens 12,386 → 31,926 (2.6x) and core latency 138.3 → 310.0 seconds (2.2x), while score fell 137 → 135 and factual passes 6/6 → 5/6. Its own baseline-to-core word count grew 533 → 844 (+58%). The Codex judge rejected its Russian edit for unsupported extrapolation about provenance.
+
+The other tiers offered different costs: `gemini-4-carbon-high` took 456.1 seconds and 29,925 thinking tokens for 135/144 and 5/6 factual passes. `gemini-4-hydrogen-high` was the fastest Gemini configuration at 51.4 seconds and 8,004 thinking tokens, also scoring 135/144, but factual passes fell 5/6 → 3/6. Neither extra reasoning nor mechanical cleanup guaranteed factual fidelity.
+
+The same factual-drift trap affected `claude-opus-5-5`. All 3 cloud baseline wins came from the Codex judge on the Russian edit: `claude-opus-5-5`, `gemini-4-neon-xhigh`, and `gemini-4-hydrogen-high` added unsupported disclaimers about unmeasured cases or strengthened conditional adapter claims. Under the evidence-boundary rule, these models invented new boundaries. `gemini-4-carbon-high` also lost a factual-preservation pass despite winning all 6 comparisons.
+
+The fast-tier cost trap persisted: at `high`, `claude-fable-5-2` gained the most rubric points (+49), but thinking rose 847 → 4,258 tokens (5.0x). Its core list cost was 3.8x `claude-opus-5-5` and 6.6x `claude-sonnet-5-5` ($0.2664 versus $0.0702 and $0.0405 per call). Core latency was 59.3 versus 31.1 and 25.7 seconds. Missing dollar figures prevent a cost ranking across all models. The only remaining Russian core violation came from `gpt-6-luna`, which left the English word for the execution environment on line 1.
+
+### Local thinking exhausted the time cap before returning copy
+
+At roughly 8.3 tokens/s on this single-stream dense 27B setup, default `<think>` mode completed all 3/3 baselines: mean 636.5 seconds and 5,255 completion tokens. All 3/3 core arms hit the 900-second (15-minute) bounded timeout. In task order, the cache draft, Russian token-study edit, and bring-up summary stopped at 900,001 ms, 900,001 ms, and 900,000 ms. The 12-invariant core pushed internal thinking past 7,200 tokens; the calls exhausted their time budget before delivering final prose.
+
+With `--local-no-think` (`enable_thinking=false`), all 6/6 calls completed cleanly. Mean latency fell 113.9 → 106.2 seconds and mean words 596 → 521. The local model won 5/6 ballots, improved 82 → 100/144 (+18), reduced prose defects 37 → 32 and Russian foreign-word violations 3 → 0, and raised factual passes 3 → 4/6. One Russian-edit ballot still favored baseline at equal 11/24 scores: the core removed opening and closing fluff without deeply rewriting the body.
+
+That makes the local configuration useful for an offline first draft. Its 100/144 score remained 33–43 points below the cloud range of 133–143/144; it still needed substantive editing before publication. Throughput and the timeout threshold depend on hardware and weights: these measurements apply to `Q4_K_XL` with `llama-server --parallel 1`.
+
+### Choose by measured configuration and review budget
+
+The [Model Selection Matrix](https://github.com/relux-works/semantic-cores/blob/d32d36c7862c70e29bc32131ea979defa92b5425/cores/developer-writer/README.md) maps the tested configurations to practical choices. Use the row that fits the models available on your host; its caveat belongs to the recommendation.
+
+| Need | Measured choice | Evidence and trap |
+| --- | --- | --- |
+| Max Quality | `gpt-6-astra`, `gpt-6.1-sol` at `high` | Both 143/144, 6/6 wins and 6/6 facts. `gpt-6-astra` used 228 versus 456 reasoning tokens and left 6 versus 8 defects. |
+| Best Value Parity | `claude-sonnet-5-5`, `gpt-6.1-terra` at `high` | Both 141/144 and 6/6 facts; zero defects from the Codex judge. `claude-sonnet-5-5` was fastest overall at 25.7 seconds, with $0.0405 list cost. `claude-opus-5-5` scored 133/144 with 3/6 facts at 31.1 seconds and $0.0702; check its unsupported factual disclaimers. |
+| Speed & Low Reasoning Budget | `gpt-6.1-terra`; within Antigravity, `gemini-4-hydrogen-high` | The former: 141/144, 32.2 seconds, 46 reasoning tokens. The latter: 135/144, 51.4 seconds, 3/6 facts, requiring strict factual review. Avoid `claude-fable-5-2` at `high` for this budget: 4,258 thinking tokens, 59.3 seconds, $0.2664 list cost. |
+| Antigravity Best Fit | `gemini-4-neon-high` | 137/144 and 6/6 facts. `gemini-4-neon-xhigh` and `gemini-4-carbon-high` both scored 135/144 with 5/6 facts at 310.0 and 456.1 seconds versus 138.3 seconds; more thinking did not improve this workload. |
+| Local Offline | `local/qwen3.8-27b`, `Q4_K_XL`, `--local-no-think` | 100/144 and 106.2 seconds, no API charge. Disable thinking for this tested setup: all default-thinking core calls timed out. Reserve time for substantive editing. |
+
+Each model-task cell ran once per configuration. The 78 ballots share 39 completed output pairs; they are not independent writing trials. The scored runs had 78 writer calls with 0 errors, plus the 6 default-thinking local calls with 3 bounded failures. On another host or effort tier, rerun representative English and target-language tasks and inspect factual preservation, latency, and thinking expansion before adopting these choices.
 
 ## Ninety-six marker bytes changed the work
 
