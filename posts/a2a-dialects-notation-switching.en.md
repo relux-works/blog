@@ -1,6 +1,6 @@
 ---
 title: "Smaller Agent Handoffs, More Thinking Tokens"
-description: "A2A dialects: 11,081 sessions, three A/B rounds (184 bare-profile cells), and a fourth-round bounded instruction-marker diagnostic study (72 matched cells; 256 bare-profile cells across all four rounds)."
+description: "A2A dialects: 11,081 sessions, five benchmark rounds and a three-way v4 ablation; 768 bare-profile cells, exact Round 5 pass parity, and workload-dependent token costs."
 slug: "a2a-dialects-notation-switching"
 lang: "en"
 authors:
@@ -28,11 +28,13 @@ the numeric byte target became part of the next revision.
 The engineering question is specific: can agents exchange contracts through
 familiar notation with less communication and receiver work, while preserving
 the constraints needed to complete a task? The evidence combines an anonymized
-production corpus of 11,081 sessions with three A/B benchmark rounds totaling
-184 bare-profile cells. A separate fourth-round bounded instruction-marker
-diagnostic study adds 72 matched cells, bringing the total across all four rounds
-to 256 bare-profile cells. The A/B rounds measure paired two-agent tasks; Round 4
-measures diagnostic observability and overhead. These experiments do not establish
+production corpus of 11,081 sessions with five rounds and a three-way v4
+micro-ablation: 768 bare-profile cells in total, comprising 184 in Rounds 1–3,
+72 in Round 4, 384 in Round 5, and 128 in the ablation. Rounds 1–3 measure
+paired two-agent tasks; Round 4 measures diagnostic observability and overhead;
+Round 5 tests hard multi-document coding contracts, including two independent
+Receivers sharing one handoff. The ablation compares v3, v4-full, and v4-slim
+on selected Round 5 tasks. These experiments do not establish
 production rework reductions or a general accuracy advantage.
 
 The harness, conformance suite, and raw evaluation logs live in an internal
@@ -363,6 +365,167 @@ segment per valid response and zero abstentions, the study measures response-lev
 alignment, with no span-level attribution. Markers belong solely in disposable,
 SHA-256-pinned evaluation copies and never in production `CORE.md`.
 
+## Round 5 broke the Go ceiling below the flagship tier
+
+Round 3's 32/32 Go result in both arms left hard-engineering failure modes
+invisible. Round 5 kept v3 and replaced short briefs with 11–22 KB chronological
+multi-document threads: a superseded Draft RFC v1, an incident postmortem,
+a bilingual dated review with overrides, and a release-freeze sign-off.
+The six tasks cover a lease/fencing state machine (`T7`), authenticated wire
+frames (`T8`), a concurrent dependency DAG (`T9`), an answer-key-free three-file
+write-ahead log (WAL) bug hunt (`T10`), independent producer/consumer wire
+implementations (`T11`), and a capability gate with exhaustive 512-combination
+refusal precedence (`T12`). The frozen suite contains 104 hidden
+`go test -race` tests and kills 84 deliberate mutants. In `T11`, one Sender
+handoff drives two independent Receivers whose code is compiled together.
+
+The fully balanced matrix contains 16 Claude/Codex Sender–Receiver combinations
+across `T7..T12`, with two repetitions: 192 paired comparisons, 384 clean runs,
+exactly 32 pairs per task, zero errors, zero unpaired runs, and zero duplicate
+keys. Run A paused at 135/240 during a temporary Anthropic OAuth 403 outage,
+then resumed cleanly to 240/240 with zero errors. Run B added 144 non-overlapping
+Codex runs. Each failed Receiver had at most one repair turn.
+
+Aggregate pass rates matched exactly. Here `b` counts Control-only successes
+and `c` counts Treatment-only successes; pass@1 means first-pass success.
+
+| Cohort | Pairs | Pass@1, Control -> v3 | Final, Control -> v3 | McNemar p, first / final |
+| --- | ---: | --- | --- | --- |
+| All | 192 | 173/192 -> 173/192 (90% -> 90%); b=12, c=12 | 188/192 -> 188/192 (98% -> 98%); b=4, c=4 | 1.0000 / 1.0000 |
+| Claude-involved | 108 | 101/108 -> 101/108 (94% -> 94%) | 107/108 -> 105/108 (99% -> 97%) | 1.0000 / 0.6250 |
+| Codex-only | 84 | 72/84 -> 72/84 (86% -> 86%) | 81/84 -> 83/84 (96% -> 99%) | 1.0000 / 0.6250 |
+
+Round 5 economics differed from Round 3. Across 192 pairs,
+wire bytes fell 18.5%, from 8,430 to 6,874 B (`p < 0.0001`). Sender API output,
+including reasoning, rose only 2.6%, or 105 tokens (`p = 0.2339`, not significant).
+The relative output overhead was 12.8 times smaller than Round 3's +33.3%;
+the tasks and model matrix changed, so this is a cross-round comparison.
+Receiver output fell 4.2%, or 290 tokens (`p = 0.0353`), while total tokens
+fell 1.9% (`p = 0.3533`, not significant). Scannability rose 8.3%, from 84.1
+to 91.0 (`p < 0.0001`), under the same formatting heuristic that rewards tags.
+
+Claude Senders (`n = 60`) reduced wire bytes 31.1% (`p < 0.0001`), with a
+1.2% Sender latency increase (`p = 0.6795`, not significant). Codex Senders
+(`n = 132`) reduced bytes 9.3% (`p < 0.0001`), but Sender latency increased
+8.5% (`p < 0.0001`). Aggregate parity also conceals capability differences:
+
+| Sender -> Receiver tier | Pairs | Pass@1, Control -> v3 | McNemar p | Final, Control -> v3 |
+| --- | ---: | --- | --- | --- |
+| Flagship -> Flagship | 72 | 72/72 -> 71/72 (100% -> 99%) | 1.0000 | 100% -> 100% |
+| Flagship -> Mid/Fast | 60 | 55/60 -> 57/60 (92% -> 95%) | 0.7266 | 98% -> 100% |
+| Mid Senders | 36 | 25/36 -> 27/36 (69% -> 75%; +6 pp) | 0.7744 | 92% -> 92% |
+| Fast Senders | 24 | 21/24 -> 18/24 (88% -> 75%; -12.5 pp) | 0.2500 | 100% -> 96% |
+
+These are descriptive tier differences; final-pass tier p-values were not
+reported. Flagship models here are `claude-opus-5-5`, `gpt-6.1-terra`, and
+`gpt-6.1-sol`. Their 72 pairs used 8.9% fewer Receiver output tokens, or 684
+tokens (`p = 0.0145`). Mid Senders, `claude-sonnet-5-5` and `gpt-6-luna`,
+raised the first-pass check fraction from 0.80 to 0.91. Code audits found that
+Control prose from `gpt-6-luna` collapsed 17–21 KB briefs into 1.8–3.2 KB
+summaries, while v3 `[dialect:spec]` handoffs preserved declarations. Such omissions caused three of four
+permanent Control failures. On `gpt-6-luna -> gpt-6-astra` (`n = 12`),
+pass@1 rose from 58% to 83% and final success from 83% to 100%; pair-level
+significance was not reported. Fast Sender `gpt-6-astra` had three Control-only
+first-pass successes and zero Treatment-only successes, all on
+`gpt-6-astra -> gpt-6-luna` (`b=3`, `c=0`, `p = 0.2500`). Its 24 pairs still
+reduced Receiver output 9.2% (`p = 0.0075`) and latency 7.4% (`p = 0.0259`).
+
+Equal aggregate failures hid a changed failure mix. These counts cover 192
+pairs; they are code-audited categories, without category-level significance tests.
+
+| Failure category | First pass, Control -> v3 | Final, Control -> v3 |
+| --- | --- | --- |
+| `compile_error` | 10 -> 6 | 3 -> 1 |
+| `dropped_invariant` | 5 -> 3 | 1 -> 3 |
+| `error_precedence` | 3 -> 6 | 0 -> 0 |
+| `concurrency_race` | 0 -> 3 | 0 -> 0 |
+| `forbidden_behavior` | 1 -> 1 | 0 -> 0 |
+
+The `concurrency_race` label denotes stress-test failures; neither arm emitted
+`WARNING: DATA RACE` across the 384 runs.
+
+In `T7`, the table guard `Supplied duration <= 0` led a `gpt-6-luna` Receiver
+to write `if ttl != 0 && ttl <= 0`, accepting zero TTL on operations requiring
+a positive duration. All four audited Treatment runs on the two affected
+routes failed first pass. In `T9`, Sender `gpt-6-luna` selected `[dialect:cmd]`
+instead of `[dialect:spec]`, omitted `RegisterRoot` active-head creation, and
+the Receiver failed 15/22 checks. In `T12`, sequential step tables invited
+short-circuit interpretation of ranked refusals; `error_precedence` failures
+across `T7`/`T12` doubled from three to six.
+
+The source-attached WAL review (`T10`, `n = 32`) passed 100%/100% on first
+attempt while adding 5.0% total tokens (`p < 0.0001`): the Receiver already
+held all three source files. The producer/consumer task (`T11`, `n = 32`)
+finished with 63/64 (98.4%) interoperable dual-Receiver builds across both arms,
+32/32 Control and 31/32 Treatment, while handoff tokens fell 24.7%.
+Six of seven first-pass failures shared the same `bodyLen > MaxChunkBytes`
+comparison between `uint32` and `int`. The fan-out compression delta is
+descriptive; its p-value was not reported. Literal predicates and shared types
+became concrete revision targets alongside dialect selection and refusal ranking.
+
+## Five inline fixes reduced the larger v4 core's output tax
+
+The expanded v4 candidate repaired precedence failures while making Sender
+output more expensive. The three-way micro-ablation compared v3 (2,355 B),
+v4-full (3,284 B, +929 B), and v4-slim (2,692 B, +337 B). Its 128 new clean
+bare-profile runs comprise 38 v4-full paired comparisons and 26 v4-slim pairs,
+with zero cell errors. V3 results reuse the corresponding Round 5 slices.
+Each new pair includes its own prose Control, so Control outcomes can vary.
+
+The common hardest slice contains 18 comparisons: `gpt-6-astra -> gpt-6-luna`,
+`claude-sonnet-5-5 -> gpt-6-luna`, and `gpt-6-luna -> claude-sonnet-5-5`
+across `T7`, `T9`, `T12`, with two repetitions. All deltas below compare
+each variant with its own Control; continuous-metric p-values use paired
+sign-flip tests. Unreported p-values leave descriptive comparisons.
+
+| Variant, n = 18 each | Pass@1, Control -> Treatment; McNemar p | Final, Control -> Treatment | Handoff bytes | Sender output | Total tokens |
+| --- | --- | --- | --- | --- | --- |
+| v3 | 61% -> 44% (-17 pp); p = 0.51 | 94% -> 83% | -10.6%; p = 0.062 | +3.3%; p = 0.39, not significant | -2.8% |
+| v4-full | 61% -> 78% (+17 pp); p = 0.45 | 83% -> 100% | +0.1%; p = 0.99 | +18.6%; p = 0.0022 | -7.4% |
+| v4-slim | 56% -> 78% (+22 pp); p = 0.29 | 89% -> 89% | -10.5%; p = 0.076 | +5.2%; p = 0.47, not significant | -11.3% |
+
+V3 recorded four `error_precedence` and two `concurrency_race` first-pass
+failures on these 18 comparisons; both v4 variants recorded zero of each.
+V4-slim reached 78% pass@1 versus v3's 44%, a reported +34 pp; this
+between-run difference has no reported significance test. Its `T12` result
+rose from v3's 1/6 (17%) to 6/6 (100%), and `astra -> luna` from 2/6 (33%)
+to 5/6 (83%). On `luna -> sonnet`, v4-slim achieved 5/6 (83%) versus its
+Control's 2/6 (33%); v3 Treatment had 3/6 (50%). These are small-sample
+observations. The extended v4-full slice (`n = 30`) reached 73% -> 97% final
+success (`b=0`, `c=7`, McNemar `p = 0.0156`), but that final-pass improvement
+was not reproduced by v4-slim's 89% -> 89% on the common 18-pair slice.
+
+The flagship check used `claude-opus-5-5 -> gpt-6.1-terra` on `T7`, `T9`,
+`T10`, and `T12`, two repetitions each (`n = 8`). Every arm and variant
+passed 100% first pass and final. V4-full raised Sender output 35.7%
+(`p = 0.0312`), moving the total-token delta from v3's -15.1% to +0.9%
+and the `T10` delta from +13.4% to +21.0%. V4-slim preserved lower wire bytes
+(-28.3%, `p = 0.0078`), Receiver output (-12.1%, `p = 0.0156`), and Receiver
+latency (-11.2%, `p = 0.0312`), with -12.7% total tokens. Sender output
+still rose 23.1% (`p = 0.0078`), compared with v3's +17.6% (`p = 0.22`,
+not significant), and Sender latency rose 19.0% (`p = 0.0078`), compared
+with v3's +15.0% (`p = 0.30`, not significant). At `n = 8`, this check does
+not isolate which added rule drove the remaining Sender cost.
+V4-slim trimmed `T10` to +10.3% total tokens across two pairs; the total-token
+deltas in this flagship check have no reported significance tests.
+
+V4-slim folds five fixes into existing dialect rules: an explicit
+`[dialect:spec]` versus `[dialect:cmd]` boundary for API/type/state-machine
+contracts; literal code predicates naming exact operations; a separate `RANK:`
+list for non-short-circuit precedence; shared constant types alongside wire
+widths; and permission to skip review-table boilerplate for small fixes when
+the Receiver already holds full source. The +337 B candidate retained the
+observed failure-category repairs with less overhead than the +929 B candidate.
+The ablation tested these fixes together; it does not isolate any one rule's effect
+or establish a universal core-size threshold.
+
+The evaluated 2,692 B v4-slim was promoted verbatim as `CORE.md` v4, apart
+from removing `-slim` from the header, yielding 2,687 B. Its SHA-256 is
+`c7103c2d7e8391c806fceb90142895855f888922573cc328ff9519072451d691`.
+The promoted core passes 34/34 `CONF-001` vectors. Review formatting remains
+optional for small source-attached fixes because even the slimmer candidate
+retained positive `T10` token overhead.
+
 ## Complete prose and short decisions set the boundary
 
 In Round 3, first-pass accuracy stayed at 91.7% in both arms, and the final 93.8% versus
@@ -387,20 +550,25 @@ total tokens. The two medium-effort Receiver combinations together had 91.7%
 versus 83.3% first-pass success, equal 91.7% final success, and +13.4% total
 tokens across 12 pairs. Compression alone is an insufficient deployment gate.
 
-Longer contexts and fan-out make reuse worth measuring. The corpus prose-only
+Round 3 left longer contexts and fan-out unmeasured. The corpus prose-only
 tier (n = 1,176) had a median of 71 turns; the semi-structured and high-structure
 tiers had medians of 61 and 75 turns, respectively. V3 added a mean 629 Sender
 output tokens and removed 356 estimated wire tokens per copy.
 Two copies would remove about 712 input tokens while incurring the structuring
 output cost once. Those token categories have different prices, caching behavior,
 and runtime costs; 712 input tokens do not prove repayment of 629 output tokens.
-The two-agent benchmark did not test that reuse scenario. Complex contracts and
-verbose Senders are promising candidates given the Go subset and Neon results;
-the task and pair regressions prevent a blanket savings claim.
+The Round 3 two-agent benchmark did not test that reuse scenario. Round 5's
+`T11` measured one handoff read by two independent Receivers, while its overall
+total-token change remained inconclusive (`n = 32`, +3.2%, `p = 0.4305`).
+The task and pair regressions still prevent a blanket savings claim. The v4
+micro-ablation targets selected failures; it does not replace the balanced
+192-pair v3 result with a full-matrix v4 estimate.
 
-For deployment, use one contract block by default, state every constraint once,
-and attach verification evidence or an explicit unverified status to completion
-claims and reviews. Measure Sender output
+For deployment, use promoted `CORE.md` v4 with one contract block by default,
+state every constraint once, and preserve literal guards, ranked refusals, and
+shared constant types. Attach verification evidence or an explicit unverified
+status to completion claims and reviews; skip review-table boilerplate for
+small fixes when the Receiver already holds full source. Measure Sender output
 including reasoning alongside Receiver work on the intended task and reuse
 pattern. If an already-terse Sender or a one-shot architecture decision shows a
 total-token regression, retain prose for that route. Remove numeric compression
